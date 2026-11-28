@@ -8,8 +8,8 @@
     },
     {
       "boundary_bytes": 1485,
-      "bytes": 33510442,
-      "files": 1479,
+      "bytes": 33516474,
+      "files": 1481,
       "suffix": ".md"
     },
     {
@@ -267,6 +267,6 @@
   ],
   "schema": 1,
   "tool": "horos",
-  "total_bytes": 217873369,
-  "total_files": 6524
+  "total_bytes": 217879401,
+  "total_files": 6526
 }
