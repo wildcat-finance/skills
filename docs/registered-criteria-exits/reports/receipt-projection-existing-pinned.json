@@ -1,0 +1,9 @@
+{
+  "schema": "protasis-design-report/v1",
+  "candidate": "receipt-projection",
+  "criterion": "existing-pinned",
+  "value": true,
+  "unit": "boolean",
+  "command": "python3 .hexaemeron/measure-1967.py receipt-projection existing-pinned .hexaemeron/reports/receipt-projection-existing-pinned.json",
+  "exit": 0
+}

@@ -1,0 +1,9 @@
+{
+  "schema": "protasis-design-report/v1",
+  "candidate": "post-binding-amendment",
+  "criterion": "immutable-admission",
+  "value": true,
+  "unit": "boolean",
+  "command": "python3 .hexaemeron/measure-1967.py post-binding-amendment immutable-admission .hexaemeron/reports/post-binding-amendment-immutable-admission.json",
+  "exit": 0
+}

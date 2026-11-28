@@ -1,0 +1,9 @@
+{
+  "schema": "protasis-design-report/v1",
+  "candidate": "post-binding-amendment",
+  "criterion": "extra-amendments",
+  "value": 1,
+  "unit": "count",
+  "command": "python3 .hexaemeron/measure-1967.py post-binding-amendment extra-amendments .hexaemeron/reports/post-binding-amendment-extra-amendments.json",
+  "exit": 0
+}

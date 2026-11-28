@@ -1,0 +1,9 @@
+{
+  "schema": "protasis-design-report/v1",
+  "candidate": "post-binding-amendment",
+  "criterion": "refusal-causes",
+  "value": true,
+  "unit": "boolean",
+  "command": "python3 .hexaemeron/measure-1967.py post-binding-amendment refusal-causes .hexaemeron/reports/post-binding-amendment-refusal-causes.json",
+  "exit": 0
+}

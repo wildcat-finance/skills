@@ -1,0 +1,9 @@
+{
+  "schema": "protasis-design-report/v1",
+  "candidate": "post-binding-amendment",
+  "criterion": "existing-pinned",
+  "value": true,
+  "unit": "boolean",
+  "command": "python3 .hexaemeron/measure-1967.py post-binding-amendment existing-pinned .hexaemeron/reports/post-binding-amendment-existing-pinned.json",
+  "exit": 0
+}

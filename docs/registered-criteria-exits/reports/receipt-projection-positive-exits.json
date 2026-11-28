@@ -1,0 +1,9 @@
+{
+  "schema": "protasis-design-report/v1",
+  "candidate": "receipt-projection",
+  "criterion": "positive-exits",
+  "value": true,
+  "unit": "boolean",
+  "command": "python3 .hexaemeron/measure-1967.py receipt-projection positive-exits .hexaemeron/reports/receipt-projection-positive-exits.json",
+  "exit": 0
+}

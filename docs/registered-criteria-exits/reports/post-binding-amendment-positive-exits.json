@@ -1,0 +1,9 @@
+{
+  "schema": "protasis-design-report/v1",
+  "candidate": "post-binding-amendment",
+  "criterion": "positive-exits",
+  "value": true,
+  "unit": "boolean",
+  "command": "python3 .hexaemeron/measure-1967.py post-binding-amendment positive-exits .hexaemeron/reports/post-binding-amendment-positive-exits.json",
+  "exit": 0
+}

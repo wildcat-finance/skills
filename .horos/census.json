@@ -2,14 +2,14 @@
   "rows": [
     {
       "boundary_bytes": 64487,
-      "bytes": 93464249,
-      "files": 2956,
+      "bytes": 93475114,
+      "files": 2970,
       "suffix": ".json"
     },
     {
       "boundary_bytes": 1485,
-      "bytes": 33487579,
-      "files": 1477,
+      "bytes": 33510442,
+      "files": 1479,
       "suffix": ".md"
     },
     {
@@ -20,8 +20,8 @@
     },
     {
       "boundary_bytes": 73,
-      "bytes": 23249394,
-      "files": 1067,
+      "bytes": 23274416,
+      "files": 1070,
       "suffix": ".py"
     },
     {
@@ -267,6 +267,6 @@
   ],
   "schema": 1,
   "tool": "horos",
-  "total_bytes": 217810147,
-  "total_files": 6505
+  "total_bytes": 217868897,
+  "total_files": 6524
 }

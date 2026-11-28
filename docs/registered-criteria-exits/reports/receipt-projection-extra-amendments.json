@@ -1,0 +1,9 @@
+{
+  "schema": "protasis-design-report/v1",
+  "candidate": "receipt-projection",
+  "criterion": "extra-amendments",
+  "value": 0,
+  "unit": "count",
+  "command": "python3 .hexaemeron/measure-1967.py receipt-projection extra-amendments .hexaemeron/reports/receipt-projection-extra-amendments.json",
+  "exit": 0
+}

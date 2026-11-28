@@ -1,0 +1,9 @@
+{
+  "schema": "protasis-design-report/v1",
+  "candidate": "receipt-projection",
+  "criterion": "controller-lifecycle",
+  "value": true,
+  "unit": "boolean",
+  "command": "python3 .hexaemeron/measure-1967.py receipt-projection controller-lifecycle .hexaemeron/reports/receipt-projection-controller-lifecycle.json",
+  "exit": 0
+}

@@ -582,7 +582,7 @@
     {
       "bytes": 297511,
       "path": "tests/promise_machine_coverage.json",
-      "sha256": "55fabf9111e5bd37c967c4e9e7aa7b26ab2ad8732af7a91a97251f4f5451299e"
+      "sha256": "2f4f1a6b7ee2c2c9f9d0bee07b448c8cac8339956cf817be9651fa6c4f589f44"
     },
     {
       "bytes": 56009,
@@ -612,7 +612,7 @@
     {
       "bytes": 3231,
       "path": "docs/promise-machine/obligation-gates/evaluation-run.json",
-      "sha256": "299bd32896113534145588dec0a658856abf7ea3f29eafb15343b80bd562708a"
+      "sha256": "08546ad97425302e56ee50096ada685dc104b628f752facdfd0ca7e6575747a2"
     }
   ],
   "issue": "wildcat-finance/skills#884",

@@ -48,11 +48,11 @@
     "fixtures": [
       {
         "path": "tests/fixtures/agent-instruction-v1/fiat-study-runbook-phase/compact.wai",
-        "sha256": "322eb2f7cfa8d0f17b195126683ec057c5e21d886412cfd78807fd10c3997303"
+        "sha256": "d1ba32650d8adb9dd54c673dc8e34fd601167bae2e0932344e9381ca35f935c0"
       },
       {
         "path": "tests/fixtures/agent-instruction-v1/fiat-study-runbook-phase/model.json",
-        "sha256": "23f09dc95d8926f9b53478f93a7921f35f1a9474f839044222fb7a275ad71e9c"
+        "sha256": "a1a7c73ded7194370af867461a7856a41cff51216d38eed2a432a2be2712d892"
       },
       {
         "path": "tests/fixtures/agent-instruction-v1/fiat-study-runbook-phase/mutations.json",
@@ -64,7 +64,7 @@
       },
       {
         "path": "tests/fixtures/agent-instruction-v1/fiat-study-runbook-phase/source-spans.json",
-        "sha256": "adde0ff8e134ed195a9a5937bab5e2586f2907d28483db5723c098eec6bfb3a8"
+        "sha256": "b536db2dbdefbebd189b9da85391892237d01fffaa6f6e697712db975d17147b"
       },
       {
         "path": "tests/fixtures/agent-instruction-v1/horos-boundary-check/compact.wai",
@@ -109,7 +109,7 @@
     ],
     "manifest": {
       "path": "tests/fixtures/agent-instruction-v1/manifest.json",
-      "sha256": "0cf8fa09f09c05a0cb532bfc0c8f3e2ae3e483265c0237ef4286d1d6f7307237"
+      "sha256": "51c74c12915724a262b34578503de99951105c7f2307134919d1362297daf8df"
     },
     "promise_id": "promise-machine-agent-instruction-prototype",
     "prover": {
@@ -4650,7 +4650,7 @@
     "contract": "fiat-run-observation-binding/v1",
     "controller": {
       "path": "plugins/hexaemeron/skills/fiat/scripts/hexctl.py",
-      "sha256": "78073c7d7ade006bd906283414e9b803f94560d785f9aefb364fe3f108e0141b"
+      "sha256": "bac296dc82e1c51d0660f56a5247084d9a9849747e5375af9afcfd62fb371656"
     },
     "decision": {
       "path": "docs/decisions/ADR-024-bind-run-observation-prefixes-to-fiat-receipts.md",
@@ -5440,12 +5440,12 @@
         "finding": "PM095",
         "path": "tests/fixtures/promise-machine/runtime/fiat-final-integration.json",
         "selector": "negative",
-        "sha256": "c06d50a7ba6de5925b7a92576fd0c4da0132c7f996f5681a9d8f83bd9ce41a5e"
+        "sha256": "c5bbf268de983ec705dcf9346ee49172e3aaf006dcf7f7dc25419fa215e4cfdd"
       },
       "positive": {
         "path": "tests/fixtures/promise-machine/runtime/fiat-final-integration.json",
         "selector": "positive",
-        "sha256": "c06d50a7ba6de5925b7a92576fd0c4da0132c7f996f5681a9d8f83bd9ce41a5e"
+        "sha256": "c5bbf268de983ec705dcf9346ee49172e3aaf006dcf7f7dc25419fa215e4cfdd"
       },
       "reader": "native-json-v1",
       "selector": "test_sync_run_supersedes_failed_composition_no_reopen",
