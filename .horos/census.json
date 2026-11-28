@@ -20,7 +20,7 @@
     },
     {
       "boundary_bytes": 73,
-      "bytes": 23274416,
+      "bytes": 23278888,
       "files": 1070,
       "suffix": ".py"
     },
@@ -267,6 +267,6 @@
   ],
   "schema": 1,
   "tool": "horos",
-  "total_bytes": 217868897,
+  "total_bytes": 217873369,
   "total_files": 6524
 }

@@ -632,10 +632,12 @@ def execute(root: Path, join: dict, criterion_id: str, *, run_id: str,
         source_drift = True
     if source_drift:
         for result in results:
+            result["execution_status"] = result["status"]
             result["status"] = "source-drift"
             result["reason"] = "source-drift-after-launch"
             result["failure"] = "source-drift"
-    settled = bool(results) and all(item["status"] == "completed" and item.get("returncode") == 0 for item in results) and not source_drift
+    settled = (len(results) == len(invocations) and not source_drift
+               and all(item["status"] == "completed" and item["returncode"] == 0 for item in results))
     result = {
         "schema": RESULT_SCHEMA,
         "attempt_schema": ATTEMPT_SCHEMA,
@@ -718,7 +720,8 @@ def validate_result(result: dict, join: dict, *, run_id: str | None = None,
             raise Refusal(f"result-{name}")
     invocations = result.get("invocations")
     outcomes = result.get("outcomes")
-    if not isinstance(invocations, list) or not invocations or not isinstance(outcomes, list) or len(outcomes) != len(invocations):
+    if (not isinstance(invocations, list) or not isinstance(outcomes, list)
+            or not 0 < len(outcomes) <= len(invocations)):
         raise Refusal("result-invocations")
     admitted_invocations = _admitted_invocations(
         as_dict(expected[0].get("exit")), join.get("runbook_sha256"), gate_binding
@@ -751,16 +754,39 @@ def validate_result(result: dict, join: dict, *, run_id: str | None = None,
                 raise Refusal("result-executable")
         except OSError as exc:
             raise Refusal("result-executable") from exc
-    for outcome in outcomes:
-        if not isinstance(outcome, dict) or outcome.get("status") not in {
-            "completed", "launch-failed", "timeout", "stream-overflow",
-            "interrupted", "stream-read-failed", "source-drift",
-        }:
+    child_statuses = ("completed", "launch-failed", "timeout", "stream-overflow",
+                      "interrupted", "stream-read-failed")
+    for index, outcome in enumerate(outcomes):
+        if not isinstance(outcome, dict):
+            raise Refusal("result-outcome")
+        status = outcome.get("status")
+        legacy_drift = status == "source-drift" and "execution_status" not in outcome
+        if status == "source-drift":
+            if result.get("settled") is not False or result.get("status") != "source-drift":
+                raise Refusal("result-outcome")
+            # Earlier records overwrote the child status on drift. They still
+            # carry its return code and both stream truncation flags.
+            status = outcome.get("execution_status", "completed")
+        elif "execution_status" in outcome:
+            raise Refusal("result-outcome")
+        if status not in child_statuses:
             raise Refusal("result-outcome")
         for stream in ("stdout", "stderr"):
             record = outcome.get(stream)
             if not isinstance(record, dict) or type(record.get("bytes")) is not int or record["bytes"] < 0 or record["bytes"] > MAX_STREAM_BYTES or SHA256.fullmatch(record.get("sha256", "")) is None or type(record.get("truncated")) is not bool:
                 raise Refusal("result-stream")
+        code = outcome.get("returncode")
+        if code is not None and type(code) is not int:
+            raise Refusal("result-outcome")
+        truncated = outcome["stdout"]["truncated"] or outcome["stderr"]["truncated"]
+        if status == "completed" and not legacy_drift and (code is None or code < 0 or truncated):
+            raise Refusal("result-outcome")
+        continued = status == "completed" and code == 0 and not truncated
+        if index < len(outcomes) - 1 and not continued:
+            raise Refusal("result-invocation-prefix")
+        if index == len(outcomes) - 1 and len(outcomes) < len(invocations):
+            if continued or result.get("settled") is not False or result.get("status") != outcome["status"]:
+                raise Refusal("result-invocation-prefix")
     for source_name in ("source_before", "source_after"):
         source = result.get(source_name)
         if (not isinstance(source, dict)
@@ -783,7 +809,7 @@ def validate_result(result: dict, join: dict, *, run_id: str | None = None,
                 or result["source_before"].get("commit") != result["source_after"].get("commit")
                 or result["source_before"].get("tree") != result["source_after"].get("tree")):
             raise Refusal("result-source-signature")
-        if not outcomes or any(item.get("status") != "completed" or item.get("returncode") != 0 for item in outcomes):
+        if len(outcomes) != len(invocations) or any(item.get("status") != "completed" or item.get("returncode") != 0 for item in outcomes):
             raise Refusal("result-forged-success")
     elif result.get("status") == "settled":
         raise Refusal("result-settled-status")

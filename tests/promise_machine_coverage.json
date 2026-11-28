@@ -4650,7 +4650,7 @@
     "contract": "fiat-run-observation-binding/v1",
     "controller": {
       "path": "plugins/hexaemeron/skills/fiat/scripts/hexctl.py",
-      "sha256": "bac296dc82e1c51d0660f56a5247084d9a9849747e5375af9afcfd62fb371656"
+      "sha256": "d79f2ebb6a7b46224fc37a1ee387f37da32703f2f9916d67ee0b846a4e56bfe4"
     },
     "decision": {
       "path": "docs/decisions/ADR-024-bind-run-observation-prefixes-to-fiat-receipts.md",

@@ -2,6 +2,7 @@
 
 from argparse import Namespace
 from contextlib import redirect_stderr, redirect_stdout
+from copy import deepcopy
 import hashlib
 import io
 import json
@@ -147,14 +148,14 @@ if __name__ == "__main__":
         self.git('verify-commit', 'HEAD')
         self.fake_refs[self.git('branch', '--show-current').stdout.strip()] = self.head()
 
-    def start_pinned(self):
+    def start_pinned(self, command=STEP_ONE_EXIT):
         digest = hashlib.sha256(self.program.encode()).hexdigest()
         def install():
             self.write(RUNNER, self.program)
             self.git('add', RUNNER)
             self.git('commit', '-qm', 'Add the pinned test runner')
         self.start(rows=(f'{RUNNER} | build_parser | {digest}',),
-                   criteria=criteria_fence(1, STEP_ONE_EXIT), before_runbook=install)
+                   criteria=criteria_fence(1, command), before_runbook=install, first_exit=command)
         self.git('checkout', '-q', self.step_branch(1))
         self.sign_tip()
 
@@ -188,6 +189,54 @@ if __name__ == "__main__":
         self.observe('test_core.py')
         self.implement_step_one()
         self.run_ctl('verify')
+
+    def test_stopped_registered_loop_replays_and_retries(self):
+        self.program += '''
+if __name__ == "__main__" and argument == "first.py" and not Path(".hexaemeron/allow").exists():
+    if Path(".hexaemeron/produce-drift").exists():
+        Path("generated-by-fixture.txt").write_text("changed")
+    raise SystemExit(1)
+'''
+        self.start_pinned('for file in first.py second.py; do python3 tests/run_tests.py --pattern "$file"; done')
+        root = Path(self.target)
+        args = ('run-exit', '--criterion', 'runner-exit')
+        failed = json.loads(self.run_ctl(*args).stdout)
+        self.assertFalse(failed['settled'])
+        self.assertEqual(len(failed['invocations']), 2)
+        self.assertEqual([o['returncode'] for o in failed['outcomes']], [1])
+        self.run_ctl('verify')
+        join = self.state()['receipts']['runbook']['success_criteria']['join']
+        adapter = hexctl_module().criteria_execution_module()
+        incomplete = deepcopy(failed)
+        incomplete['outcomes'][0]['returncode'] = 0
+        with self.assertRaisesRegex(adapter.Refusal, 'result-invocation-prefix'):
+            adapter.validate_result(incomplete, join)
+        incomplete.update(settled=True, status='settled')
+        with self.assertRaisesRegex(adapter.Refusal, 'result-invocation-prefix'):
+            adapter.validate_result(incomplete, join)
+        continued = deepcopy(failed)
+        continued['outcomes'].append(deepcopy(failed['outcomes'][0]))
+        with self.assertRaisesRegex(adapter.Refusal, 'result-invocation-prefix'):
+            adapter.validate_result(continued, join)
+
+        (root / '.hexaemeron/produce-drift').touch()
+        drifted = json.loads(self.run_ctl(*args).stdout)
+        self.assertEqual(drifted['status'], 'source-drift')
+        self.assertEqual(drifted['outcomes'][0]['execution_status'], 'completed')
+        self.assertEqual(drifted['source_after']['status'], 'dirty')
+        legacy = deepcopy(drifted)
+        del legacy['outcomes'][0]['execution_status']
+        self.assertIs(adapter.validate_result(legacy, join), legacy)
+        (root / 'generated-by-fixture.txt').unlink()
+        (root / '.hexaemeron/allow').touch()
+        successful = json.loads(self.run_ctl(*args).stdout)
+        self.assertTrue(successful['settled'])
+        self.assertEqual([o['returncode'] for o in successful['outcomes']], [0, 0])
+        self.run_ctl('verify')
+        self.assertEqual(self.state()['receipts']['runbook']['success_criteria']['attempts'],
+                         [failed, drifted, successful])
+        self.assertEqual((root / '.hexaemeron/observed-calls').read_text().splitlines(),
+                         ['first.py', 'first.py', 'first.py', 'second.py'])
 
     def test_bound_exit_replays_before_amendment(self):
         self.start_bound()

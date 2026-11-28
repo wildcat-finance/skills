@@ -14944,7 +14944,7 @@ def _criteria_attempt_join(admission: dict, attempt: dict) -> dict:
 
 CRITERIA_CHECKPOINT_EXECUTION_ADAPTERS = frozenset({
     "b48f67ff450af18b277da3c6f45eb7b0aa1d386f61046e2c78b36d9d292b6ec0",
-    "d860e85c446933f3313a0e2f78de831050f512ca6b6cc500952e601112ea3799",
+    "e31b3aa8a5ec189bca8ea5aec19e6f130305e3b98000975146604017a3a44c32",
 })
 CRITERIA_CHECKPOINT_HISTORY_DIR = "fiat-checkpoint-criteria-history"
 
