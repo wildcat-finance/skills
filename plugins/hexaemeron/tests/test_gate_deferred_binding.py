@@ -50,12 +50,12 @@ def fence(*rows):
             + ''.join(row + '\n' for row in rows) + '```\n')
 
 
-def runbook_text(rows=(DEFERRED_ROW,)):
+def runbook_text(rows=(DEFERRED_ROW,), *, first_exit=None):
     """A two-step runbook whose Step 1 and Step 2 commands name the runner."""
     text = '# Runbook\n\n'
     if rows is not None:
         text += fence(*rows) + '\n'
-    exits = (STEP_ONE_EXIT, STEP_TWO_EXIT)
+    exits = (STEP_ONE_EXIT if first_exit is None else first_exit, STEP_TWO_EXIT)
     for number, title in enumerate(TITLES, 1):
         text += (
             f'## Step {number}: {title}\n\n'
@@ -91,17 +91,19 @@ class DeferredBindingCase(HexctlCase):
     def gate_status(self):
         return json.loads(self.run_ctl('status', '--field', 'gate_command_status').stdout)
 
-    def start(self, *, rows=(DEFERRED_ROW,), criteria=False, legacy=False, before_runbook=None):
+    def start(self, *, rows=(DEFERRED_ROW,), criteria=False, legacy=False, before_runbook=None,
+              first_exit=None):
         """Initialise, receipt the study and runbook, and cut both step branches."""
         self.run_ctl('init', '--topic', 'Deferred runner binding', historical_init=legacy)
         self.write_design_evidence()
         if criteria:
-            study_text = Path(COMPLETE_STUDY).read_text(encoding='utf-8') + criteria_fence()
+            declaration = criteria_fence() if criteria is True else criteria
+            study_text = Path(COMPLETE_STUDY).read_text(encoding='utf-8') + declaration
         else:
             study_text = '# Study\n\n```risk-register\nrunner | binding | replay\n```\n'
         study = self.write('.hexaemeron/study.md', study_text)
         self.run_ctl('done', 'study', '--artifact', study, '--skills', 'hexaemeron:protasis')
-        runbook = self.write('.hexaemeron/runbook.md', runbook_text(rows))
+        runbook = self.write('.hexaemeron/runbook.md', runbook_text(rows, first_exit=first_exit))
         steps = self.write('.hexaemeron/steps.json', json.dumps(list(TITLES)))
         if before_runbook is not None:
             before_runbook()
@@ -1079,9 +1081,9 @@ class Criteria(DeferredBindingCase):
         self.fake_refs[branch] = head
         before = self.controller_bytes()
         refused = self.run_ctl('run-exit', '--criterion', 'runner-exit', expect=1)
-        # The admission replayed; execution then refuses the local runner.
+        # Admission replays after the amendment. The fixture tip is unsigned.
         self.assertNotIn('admission is stale', refused.stderr)
-        self.assertIn('run-exit refused', refused.stderr)
+        self.assertIn('source-unsigned', refused.stderr)
         self.assertEqual(self.controller_bytes(), before)
 
 

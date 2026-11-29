@@ -7,7 +7,7 @@ description: >
   or report a Hexaemeron or Fiat delivery, including /hexaemeron:fiat forms.
   Do not infer activation from a similar task.
 metadata:
-  version: "6.89.1"
+  version: "6.90.1"
 ---
 
 <p align="center">
@@ -1238,7 +1238,11 @@ that phase. A binding in state without its ledger record, or the reverse,
 refuses. After binding the row is an ordinary pinned registration, so a changed
 runner refuses `registered-source-drift` until an append-only amendment carries
 a concrete-digest row. A success-criteria admission replays under the phase
-recorded when it was captured. A checkpoint carries the binding in its state
+recorded when it was captured. At launch, `run-exit` checks the current runner
+against the effective runbook registrations. A runner originally declared
+deferred needs the matching Step 1 push binding before the attempt. A later
+verification uses the binding already present at that attempt and preserves
+the original admission. A checkpoint carries the binding in its state
 and ledger. Restoring a run that holds one checks out its latest implemented
 step branch, because the run branch has no runner until integration.
 

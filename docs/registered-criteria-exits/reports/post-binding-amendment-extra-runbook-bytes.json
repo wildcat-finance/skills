@@ -1,0 +1,9 @@
+{
+  "schema": "protasis-design-report/v1",
+  "candidate": "post-binding-amendment",
+  "criterion": "extra-runbook-bytes",
+  "value": 197,
+  "unit": "bytes",
+  "command": "python3 .hexaemeron/measure-1967.py post-binding-amendment extra-runbook-bytes .hexaemeron/reports/post-binding-amendment-extra-runbook-bytes.json",
+  "exit": 0
+}

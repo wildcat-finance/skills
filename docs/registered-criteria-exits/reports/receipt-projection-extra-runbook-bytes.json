@@ -1,0 +1,9 @@
+{
+  "schema": "protasis-design-report/v1",
+  "candidate": "receipt-projection",
+  "criterion": "extra-runbook-bytes",
+  "value": 0,
+  "unit": "bytes",
+  "command": "python3 .hexaemeron/measure-1967.py receipt-projection extra-runbook-bytes .hexaemeron/reports/receipt-projection-extra-runbook-bytes.json",
+  "exit": 0
+}

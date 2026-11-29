@@ -2,8 +2,8 @@
   "schema": "harness-classification/v1",
   "recorded": {
     "host": "darwin-arm64",
-    "date": "2026-10-11",
-    "base_ref": "c09c563a5afcab50ac30743533636a64e61f3c1c"
+    "date": "2026-11-28",
+    "base_ref": "41df047126f4770f061bb1a295e2cbc805ea1402"
   },
   "harnesses": [
     {

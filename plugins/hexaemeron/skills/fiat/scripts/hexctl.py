@@ -543,6 +543,7 @@ CHECKPOINT_COMPATIBLE_CONTROLLER_VERSIONS = frozenset(
         "fiat-v6.87.1",
         "fiat-v6.88.1",
         "fiat-v6.89.1",
+        "fiat-v6.90.1",
     }
 )
 VERSION_RELATIONS_SCHEMA = "fiat-version-relations/v1"
@@ -14941,10 +14942,46 @@ def _criteria_attempt_join(admission: dict, attempt: dict) -> dict:
         die(f"success criteria result source version is not receipted: {exc}", 1)
 
 
-CRITERIA_CHECKPOINT_EXECUTION_ADAPTER = (
-    "b48f67ff450af18b277da3c6f45eb7b0aa1d386f61046e2c78b36d9d292b6ec0"
-)
+CRITERIA_CHECKPOINT_EXECUTION_ADAPTERS = frozenset({
+    "b48f67ff450af18b277da3c6f45eb7b0aa1d386f61046e2c78b36d9d292b6ec0",
+    "e31b3aa8a5ec189bca8ea5aec19e6f130305e3b98000975146604017a3a44c32",
+})
 CRITERIA_CHECKPOINT_HISTORY_DIR = "fiat-checkpoint-criteria-history"
+
+
+def _criteria_bound_validator(entries: list, validate):
+    """Resolve a deferred observation with the push which preceded that attempt."""
+    binding = None
+    by_attempt = {}
+    seen = set()
+    for entry in entries:
+        data = as_dict(entry.get("data"))
+        if entry.get("event") == "done:push" and data.get("step") == 1:
+            binding = data.get("gate_binding")
+        elif entry.get("event") == "run-exit":
+            attempt = as_dict(data.get("attempt"))
+            attempt_id = attempt.get("attempt_id")
+            if not isinstance(attempt_id, str) or not attempt_id.strip() or attempt_id in seen:
+                raise ValueError("invalid or duplicate success criteria attempt id")
+            seen.add(attempt_id)
+            descriptors = attempt.get("descriptors") or []
+            if binding and isinstance(descriptors, list) and descriptors:
+                source = as_dict(as_dict(as_dict(descriptors[0]).get("exit")).get("source"))
+                invocations = source.get("invocations")
+                if isinstance(invocations, list) and any(
+                    as_dict(row).get("result") == "interface-deferred" for row in invocations
+                ):
+                    by_attempt[attempt_id] = binding
+    if not by_attempt:
+        return validate
+
+    def validate_at_attempt(result, join, **kwargs):
+        observed_binding = by_attempt.get(as_dict(result).get("attempt_id"))
+        if observed_binding is not None:
+            kwargs["gate_binding"] = observed_binding
+        return validate(result, join, **kwargs)
+
+    return validate_at_attempt
 
 
 def _criteria_attempt_ids(attempts: list, adapter) -> list[str]:
@@ -14968,7 +15005,7 @@ def _criteria_capsule_validator(imported: dict, ledger: bytes, adapter):
     the verified capsule, and the adapter checks every other result condition.
     """
     adapter_path = str(Path(adapter.__file__).resolve())
-    if hashlib.sha256(_checkpoint_read_staged(adapter_path, SOURCE_BYTES_MAX)).hexdigest() != CRITERIA_CHECKPOINT_EXECUTION_ADAPTER:
+    if hashlib.sha256(_checkpoint_read_staged(adapter_path, SOURCE_BYTES_MAX)).hexdigest() not in CRITERIA_CHECKPOINT_EXECUTION_ADAPTERS:
         return adapter.validate_result
     admission = success_criteria_admission(imported)
     attempts = as_dict(admission).get("attempts", [])
@@ -15027,7 +15064,7 @@ def _criteria_capsule_validator(imported: dict, ledger: bytes, adapter):
         runtime = _checkpoint_read_staged(current_python, CHECKPOINT_FILE_BYTES_MAX)
         runtime_sha256 = hashlib.sha256(runtime).hexdigest()
         adapter_bytes = _checkpoint_read_staged(adapter_path, SOURCE_BYTES_MAX)
-        if hashlib.sha256(adapter_bytes).hexdigest() != CRITERIA_CHECKPOINT_EXECUTION_ADAPTER:
+        if hashlib.sha256(adapter_bytes).hexdigest() not in CRITERIA_CHECKPOINT_EXECUTION_ADAPTERS:
             raise adapter.Refusal("checkpoint-criteria-adapter")
         projected = json.loads(raw)
         for invocation in projected["invocations"]:
@@ -15048,7 +15085,7 @@ def _criteria_capsule_validator(imported: dict, ledger: bytes, adapter):
             raise adapter.Refusal("checkpoint-criteria-observation-drift")
         return result
 
-    return validate
+    return _criteria_bound_validator(entries, validate)
 
 
 def _criteria_result_validator(base_dir: str | None, state: dict, adapter):
@@ -15059,7 +15096,7 @@ def _criteria_result_validator(base_dir: str | None, state: dict, adapter):
         return adapter.validate_result
     ordinary_entries = _intact_ledger_entries(base_dir, "success criteria")
     if not any(entry.get("event") == "checkpoint:restore" for entry in ordinary_entries):
-        return adapter.validate_result
+        return _criteria_bound_validator(ordinary_entries, adapter.validate_result)
     ledger = _checkpoint_read_staged(ledger_path(base_dir), CHECKPOINT_FILE_BYTES_MAX)
     entries, _, _ = _checkpoint_identity_ledger(ledger, state)
     restores = [(index, entry) for index, entry in enumerate(entries)
@@ -15070,8 +15107,8 @@ def _criteria_result_validator(base_dir: str | None, state: dict, adapter):
         raise adapter.Refusal("checkpoint-criteria-restore-count")
     index, event = restores[0]
     if not any(entry["event"] == "run-exit" for entry in entries[:index]):
-        return adapter.validate_result
-    if hashlib.sha256(_checkpoint_read_staged(str(Path(adapter.__file__).resolve()), SOURCE_BYTES_MAX)).hexdigest() != CRITERIA_CHECKPOINT_EXECUTION_ADAPTER:
+        return _criteria_bound_validator(entries, adapter.validate_result)
+    if hashlib.sha256(_checkpoint_read_staged(str(Path(adapter.__file__).resolve()), SOURCE_BYTES_MAX)).hexdigest() not in CRITERIA_CHECKPOINT_EXECUTION_ADAPTERS:
         return adapter.validate_result
     digest = event["data"].get("manifest_sha256")
     if not isinstance(digest, str) or re.fullmatch(r"[0-9a-f]{64}", digest) is None:
@@ -15127,7 +15164,7 @@ def _criteria_result_validator(base_dir: str | None, state: dict, adapter):
         raise adapter.Refusal("checkpoint-criteria-current-attempts")
     for path, identity in zip(paths, identities):
         _checkpoint_restore_worktree_identity(path, identity)
-    return _criteria_capsule_validator(imported, prefix, adapter)
+    return _criteria_bound_validator(entries, _criteria_capsule_validator(imported, prefix, adapter))
 
 
 def _criteria_amendment_candidate(
@@ -15675,9 +15712,8 @@ def cmd_run_exit(args) -> None:
     immutable_admission = {
         key: value for key, value in admission.items() if key != "attempts"
     }
-    admission_phase = criteria_admission_phase(
-        _intact_ledger_entries(args.dir, "run-exit")
-    )
+    entries = _intact_ledger_entries(args.dir, "run-exit")
+    admission_phase = criteria_admission_phase(entries)
     try:
         _, admitted_bindings = admit_with_starting_bindings(
             args.dir, state, gate_commands_module(),
@@ -15700,6 +15736,9 @@ def cmd_run_exit(args) -> None:
             step=step["n"], require_signed=True,
             study_sha256=study["sha256"], runbook_sha256=runbook["sha256"],
             starting_bindings=admitted_bindings,
+            runbook=runbook["text"].encode(),
+            gate_phase=gate_phase_keywords(gate_phase(entries), require_absent=False),
+            gate_binding=as_dict(gate_step_one_push(entries)).get("gate_binding"),
         )
     except (adapter.Refusal, OSError, ValueError) as exc:
         die(f"run-exit refused: {exc}", 1)
@@ -28293,7 +28332,7 @@ def _checkpoint_retain_criteria_history(
         return
     adapter = criteria_execution_module()
     adapter_bytes = _checkpoint_read_staged(str(Path(adapter.__file__).resolve()), SOURCE_BYTES_MAX)
-    if hashlib.sha256(adapter_bytes).hexdigest() != CRITERIA_CHECKPOINT_EXECUTION_ADAPTER:
+    if hashlib.sha256(adapter_bytes).hexdigest() not in CRITERIA_CHECKPOINT_EXECUTION_ADAPTERS:
         return
     try:
         validator = _criteria_capsule_validator(imported, ledger_prefix, adapter)
