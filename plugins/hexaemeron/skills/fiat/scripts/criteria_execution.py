@@ -504,11 +504,59 @@ def _result_size(result: dict) -> int:
     return len(canonical(result))
 
 
+def _gate_invocations(record: dict, exit_record: dict, runbook_sha256: str) -> list:
+    """Read the exact Exit at the original byte offset in a checked gate record."""
+    if not isinstance(record.get("commands"), list) or record.get("artifact_sha256") != runbook_sha256:
+        raise Refusal("result-runbook")
+    matches = [
+        command for command in record.get("commands", [])
+        if isinstance(command, dict) and command.get("offset") == exit_record.get("offset")
+        and command.get("command") == exit_record["command"]
+        and command.get("sha256") == exit_record["command_sha256"]
+        and command.get("report") is None
+        and isinstance(command.get("invocations"), list)
+    ]
+    if len(matches) != 1:
+        raise Refusal("invocation-binding")
+    return matches[0]["invocations"]
+
+
+def _admitted_invocations(exit_record: dict, runbook_sha256: str, binding: dict | None) -> list:
+    admitted = as_dict(exit_record.get("source")).get("invocations")
+    if not isinstance(admitted, list) or not admitted or not all(isinstance(row, dict) for row in admitted):
+        raise Refusal("result-invocation-binding")
+    if not any(row.get("result") == "interface-deferred" for row in admitted):
+        return admitted
+    if not binding or binding.get("step") != "step:1":
+        raise Refusal("deferred-runner-unbound")
+    bound = _gate_invocations(as_dict(binding.get("gate_commands")), exit_record, runbook_sha256)
+    paths = binding.get("paths")
+    if not isinstance(paths, list) or not all(isinstance(item, dict) and
+            isinstance(item.get("path"), str) for item in paths):
+        raise Refusal("result-invocation-binding")
+    pins = {item["path"]: _sha(item.get("sha256"), "result-invocation-binding") for item in paths}
+    if len(pins) != len(paths) or len(bound) != len(admitted) or not all(isinstance(row, dict) for row in bound):
+        raise Refusal("result-invocation-binding")
+    for original, resolved in zip(admitted, bound):
+        if original.get("result") != "interface-deferred":
+            if original != resolved:
+                raise Refusal("result-invocation-binding")
+            continue
+        path = as_dict(original.get("cli")).get("path")
+        cli = as_dict(resolved.get("cli"))
+        if (not isinstance(path, str) or original["cli"] != {"path": path, "deferred": "step:1"}
+                or resolved != {**original, "result": "interface-valid", "cli": cli}
+                or cli.get("path") != path or path not in pins or cli.get("sha256") != pins[path]):
+            raise Refusal("result-invocation-binding")
+    return bound
+
+
 def execute(root: Path, join: dict, criterion_id: str, *, run_id: str,
             init_id: str, step: int | None = None, require_signed: bool = True,
             timeout: float = MAX_ATTEMPT_SECONDS, stream_cap: int = MAX_STREAM_BYTES,
             study_sha256: str | None = None, runbook_sha256: str | None = None,
-            starting_bindings: dict | None = None) -> dict:
+            starting_bindings: dict | None = None, runbook: bytes | None = None,
+            gate_phase: dict | None = None, gate_binding: dict | None = None) -> dict:
     """Observe one descriptor group and return an append-only attempt record.
 
     ``starting_bindings`` reaches the command re-admission below and nothing
@@ -542,20 +590,23 @@ def execute(root: Path, join: dict, criterion_id: str, *, run_id: str,
         raise Refusal("command-expansion") from exc
     if not expanded or len(expanded) > 256:
         raise Refusal("expanded-command-bound")
-    invocations = []
-    for original in expanded:
-        # Re-admit the exact command and take its registered CLI binding.  The
-        # command records in the join carry this same data from the runbook.
-        try:
+    keywords = {} if starting_bindings is None else {"starting_bindings": starting_bindings}
+    try:
+        if runbook is None:
             validated = gate.validate_command(
-                source_root, command,
-                **({} if starting_bindings is None else {"starting_bindings": starting_bindings}),
+                source_root, command, **keywords,
             )
-        except (gate.Refusal, ValueError, RecursionError) as exc:
-            raise Refusal("command-admission") from exc
-        invocation = next((item for item in validated["invocations"] if item["argv"] == original), None)
-        if invocation is None:
-            raise Refusal("invocation-binding")
+            checked = validated["invocations"]
+        else:
+            record = gate.validate(source_root, runbook, **(gate_phase or {}), **keywords)
+            checked = _gate_invocations(record, exit_record, join["runbook_sha256"])
+    except (gate.Refusal, ValueError, RecursionError) as exc:
+        raise Refusal(str(exc)) from exc
+    admitted = _admitted_invocations(exit_record, join.get("runbook_sha256"), gate_binding)
+    if checked != admitted or [item["argv"] for item in checked] != expanded:
+        raise Refusal("invocation-binding")
+    invocations = []
+    for invocation in checked:
         original_argv, _, cli, executable = _resolved_argv(invocation)
         resolved = list(invocation["execution_argv"])
         resolved[0] = executable["path"]
@@ -581,10 +632,12 @@ def execute(root: Path, join: dict, criterion_id: str, *, run_id: str,
         source_drift = True
     if source_drift:
         for result in results:
+            result["execution_status"] = result["status"]
             result["status"] = "source-drift"
             result["reason"] = "source-drift-after-launch"
             result["failure"] = "source-drift"
-    settled = bool(results) and all(item["status"] == "completed" and item.get("returncode") == 0 for item in results) and not source_drift
+    settled = (len(results) == len(invocations) and not source_drift
+               and all(item["status"] == "completed" and item["returncode"] == 0 for item in results))
     result = {
         "schema": RESULT_SCHEMA,
         "attempt_schema": ATTEMPT_SCHEMA,
@@ -618,7 +671,7 @@ def execute(root: Path, join: dict, criterion_id: str, *, run_id: str,
 def validate_result(result: dict, join: dict, *, run_id: str | None = None,
                     init_id: str | None = None, step: int | None = None,
                     criterion_id: str | None = None,
-                    study_sha256: str | None = None) -> dict:
+                    study_sha256: str | None = None, gate_binding: dict | None = None) -> dict:
     """Validate stored evidence without executing or trusting its verdict."""
     if (not isinstance(result, dict)
             or result.get("schema") != RESULT_SCHEMA
@@ -667,11 +720,13 @@ def validate_result(result: dict, join: dict, *, run_id: str | None = None,
             raise Refusal(f"result-{name}")
     invocations = result.get("invocations")
     outcomes = result.get("outcomes")
-    if not isinstance(invocations, list) or not invocations or not isinstance(outcomes, list) or len(outcomes) != len(invocations):
+    if (not isinstance(invocations, list) or not isinstance(outcomes, list)
+            or not 0 < len(outcomes) <= len(invocations)):
         raise Refusal("result-invocations")
-    admitted_source = as_dict(expected[0].get("exit")).get("source")
-    admitted_invocations = as_dict(admitted_source).get("invocations")
-    if not isinstance(admitted_invocations, list) or len(admitted_invocations) != len(invocations):
+    admitted_invocations = _admitted_invocations(
+        as_dict(expected[0].get("exit")), join.get("runbook_sha256"), gate_binding
+    )
+    if len(admitted_invocations) != len(invocations):
         raise Refusal("result-invocation-binding")
     for observed, admitted in zip(invocations, admitted_invocations):
         if not isinstance(observed, dict) or not isinstance(admitted, dict):
@@ -699,16 +754,39 @@ def validate_result(result: dict, join: dict, *, run_id: str | None = None,
                 raise Refusal("result-executable")
         except OSError as exc:
             raise Refusal("result-executable") from exc
-    for outcome in outcomes:
-        if not isinstance(outcome, dict) or outcome.get("status") not in {
-            "completed", "launch-failed", "timeout", "stream-overflow",
-            "interrupted", "stream-read-failed", "source-drift",
-        }:
+    child_statuses = ("completed", "launch-failed", "timeout", "stream-overflow",
+                      "interrupted", "stream-read-failed")
+    for index, outcome in enumerate(outcomes):
+        if not isinstance(outcome, dict):
+            raise Refusal("result-outcome")
+        status = outcome.get("status")
+        legacy_drift = status == "source-drift" and "execution_status" not in outcome
+        if status == "source-drift":
+            if result.get("settled") is not False or result.get("status") != "source-drift":
+                raise Refusal("result-outcome")
+            # Earlier records overwrote the child status on drift. They still
+            # carry its return code and both stream truncation flags.
+            status = outcome.get("execution_status", "completed")
+        elif "execution_status" in outcome:
+            raise Refusal("result-outcome")
+        if status not in child_statuses:
             raise Refusal("result-outcome")
         for stream in ("stdout", "stderr"):
             record = outcome.get(stream)
             if not isinstance(record, dict) or type(record.get("bytes")) is not int or record["bytes"] < 0 or record["bytes"] > MAX_STREAM_BYTES or SHA256.fullmatch(record.get("sha256", "")) is None or type(record.get("truncated")) is not bool:
                 raise Refusal("result-stream")
+        code = outcome.get("returncode")
+        if code is not None and type(code) is not int:
+            raise Refusal("result-outcome")
+        truncated = outcome["stdout"]["truncated"] or outcome["stderr"]["truncated"]
+        if status == "completed" and not legacy_drift and (code is None or code < 0 or truncated):
+            raise Refusal("result-outcome")
+        continued = status == "completed" and code == 0 and not truncated
+        if index < len(outcomes) - 1 and not continued:
+            raise Refusal("result-invocation-prefix")
+        if index == len(outcomes) - 1 and len(outcomes) < len(invocations):
+            if continued or result.get("settled") is not False or result.get("status") != outcome["status"]:
+                raise Refusal("result-invocation-prefix")
     for source_name in ("source_before", "source_after"):
         source = result.get(source_name)
         if (not isinstance(source, dict)
@@ -731,7 +809,7 @@ def validate_result(result: dict, join: dict, *, run_id: str | None = None,
                 or result["source_before"].get("commit") != result["source_after"].get("commit")
                 or result["source_before"].get("tree") != result["source_after"].get("tree")):
             raise Refusal("result-source-signature")
-        if not outcomes or any(item.get("status") != "completed" or item.get("returncode") != 0 for item in outcomes):
+        if len(outcomes) != len(invocations) or any(item.get("status") != "completed" or item.get("returncode") != 0 for item in outcomes):
             raise Refusal("result-forged-success")
     elif result.get("status") == "settled":
         raise Refusal("result-settled-status")

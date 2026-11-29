@@ -1,0 +1,9 @@
+{
+  "schema": "protasis-design-report/v1",
+  "candidate": "receipt-projection",
+  "criterion": "refusal-causes",
+  "value": true,
+  "unit": "boolean",
+  "command": "python3 .hexaemeron/measure-1967.py receipt-projection refusal-causes .hexaemeron/reports/receipt-projection-refusal-causes.json",
+  "exit": 0
+}

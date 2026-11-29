@@ -415,25 +415,35 @@ class EvolutionContractTests(unittest.TestCase):
         ledger = (
             PLUGINS / "hexaemeron" / "skills" / "fiat" / "EVOLUTION.md"
         ).read_text(encoding="utf-8")
-        self.assertEqual(field(ledger, "Current version"), "fiat-v6.89.1")
+        self.assertEqual(field(ledger, "Current version"), "fiat-v6.90.1")
         self.assertEqual(field(ledger, "Frontier status"), "open")
         self.assertEqual(field(ledger, "Frontier revision"), "delegated-task-identity")
         self.assertEqual(field(ledger, "Current frontier"), FIAT_FRONTIER)
         self.assertEqual(field(ledger, "Next Fiat job"), FIAT_NEXT_JOB)
         latest = history_rows(ledger)[-1]
-        self.assertEqual(latest["version"], "fiat-v6.89.1")
+        self.assertEqual(latest["version"], "fiat-v6.90.1")
         self.assertEqual(latest["axis"], "generation")
         self.assertEqual(latest["revision"], "delegated-task-identity")
         self.assertEqual(
             latest["digest"],
             "a54452aef0e415d7d17a548751178de0804d22af4829255b3c5d8bfe289581f1",
         )
-        self.assertIn("skills#1649", latest["evidence"])
-        self.assertIn("test_checkpoint_restore_concurrency.py", latest["evidence"])
-        self.assertIn("can no longer interleave with `checkpoint restore`", latest["change"])
-        self.assertIn("is held by another hexctl command", latest["change"])
-        self.assertIn("never removes the destination", latest["change"])
-        self.assertIn("The refusal classes, `MUTATING`", latest["change"])
+        self.assertIn("skills#1967", latest["evidence"])
+        self.assertIn("test_registered_criteria_exits.py", latest["evidence"])
+        self.assertIn("its pinned bytes", latest["change"])
+        self.assertIn("binding already present when the child ran", latest["change"])
+        concurrency = next(
+            row for row in history_rows(ledger) if row["version"] == "fiat-v6.89.1"
+        )
+        self.assertEqual(concurrency["axis"], "generation")
+        self.assertEqual(concurrency["revision"], latest["revision"])
+        self.assertEqual(concurrency["digest"], latest["digest"])
+        self.assertIn("skills#1649", concurrency["evidence"])
+        self.assertIn("test_checkpoint_restore_concurrency.py", concurrency["evidence"])
+        self.assertIn("can no longer interleave with `checkpoint restore`", concurrency["change"])
+        self.assertIn("is held by another hexctl command", concurrency["change"])
+        self.assertIn("never removes the destination", concurrency["change"])
+        self.assertIn("The refusal classes, `MUTATING`", concurrency["change"])
         binding = next(
             row for row in history_rows(ledger) if row["version"] == "fiat-v6.88.1"
         )

@@ -1,0 +1,223 @@
+{
+  "schema": "protasis-design-evidence/v1",
+  "candidates": [
+    {
+      "id": "receipt-projection",
+      "summary": "Read the verified Step 1 binding at the execution event."
+    },
+    {
+      "id": "post-binding-amendment",
+      "summary": "Receipt a concrete-digest runbook amendment after binding."
+    }
+  ],
+  "criteria": [
+    {
+      "id": "positive-exits",
+      "concern": "correctness",
+      "kind": "gate",
+      "stage": "selection",
+      "owner": "elenchus",
+      "unit": "boolean",
+      "comparator": "equals",
+      "threshold": true,
+      "blocks": "design-lock"
+    },
+    {
+      "id": "refusal-causes",
+      "concern": "correctness",
+      "kind": "gate",
+      "stage": "selection",
+      "owner": "phylax",
+      "unit": "boolean",
+      "comparator": "equals",
+      "threshold": true,
+      "blocks": "design-lock"
+    },
+    {
+      "id": "immutable-admission",
+      "concern": "recovery",
+      "kind": "gate",
+      "stage": "selection",
+      "owner": "fiat",
+      "unit": "boolean",
+      "comparator": "equals",
+      "threshold": true,
+      "blocks": "design-lock"
+    },
+    {
+      "id": "extra-amendments",
+      "concern": "time",
+      "kind": "metric",
+      "stage": "selection",
+      "owner": "fiat",
+      "unit": "count",
+      "comparator": "minimise",
+      "threshold": null,
+      "blocks": "design-lock"
+    },
+    {
+      "id": "extra-runbook-bytes",
+      "concern": "space",
+      "kind": "metric",
+      "stage": "selection",
+      "owner": "metron",
+      "unit": "bytes",
+      "comparator": "minimise",
+      "threshold": null,
+      "blocks": "design-lock"
+    },
+    {
+      "id": "existing-pinned",
+      "concern": "compatibility",
+      "kind": "gate",
+      "stage": "selection",
+      "owner": "protasis",
+      "unit": "boolean",
+      "comparator": "equals",
+      "threshold": true,
+      "blocks": "design-lock"
+    },
+    {
+      "id": "controller-lifecycle",
+      "concern": "correctness",
+      "kind": "gate",
+      "stage": "conformance",
+      "owner": "fiat",
+      "unit": "boolean",
+      "comparator": "equals",
+      "threshold": true,
+      "blocks": "integration"
+    }
+  ],
+  "results": [
+    {
+      "candidate": "receipt-projection",
+      "criterion": "positive-exits",
+      "state": "pass",
+      "report": {
+        "path": "reports/receipt-projection-positive-exits.json",
+        "sha256": "606322034d0dd0630bfe315ab61bf430616fc62106dae65316b8950657e789ba"
+      }
+    },
+    {
+      "candidate": "receipt-projection",
+      "criterion": "refusal-causes",
+      "state": "pass",
+      "report": {
+        "path": "reports/receipt-projection-refusal-causes.json",
+        "sha256": "71bdb76c4623ab9988704cf4aaf6cb3e3cb62ca613a8d8350e1baab28c746bbd"
+      }
+    },
+    {
+      "candidate": "receipt-projection",
+      "criterion": "immutable-admission",
+      "state": "pass",
+      "report": {
+        "path": "reports/receipt-projection-immutable-admission.json",
+        "sha256": "ab11b1feda17b8a69ee73066c102901ea1157242fc46d8dbf5ac78e9fac5ea43"
+      }
+    },
+    {
+      "candidate": "receipt-projection",
+      "criterion": "extra-amendments",
+      "state": "pass",
+      "report": {
+        "path": "reports/receipt-projection-extra-amendments.json",
+        "sha256": "97bb19b6c46e2d4635e45db6cf07ae1a68698726487419348fa7bf5538d7375c"
+      }
+    },
+    {
+      "candidate": "receipt-projection",
+      "criterion": "extra-runbook-bytes",
+      "state": "pass",
+      "report": {
+        "path": "reports/receipt-projection-extra-runbook-bytes.json",
+        "sha256": "fd5548c00afc285cf95e875e729adae7f2b0fcaa2c5bc0537a4c3b454cc0d430"
+      }
+    },
+    {
+      "candidate": "receipt-projection",
+      "criterion": "existing-pinned",
+      "state": "pass",
+      "report": {
+        "path": "reports/receipt-projection-existing-pinned.json",
+        "sha256": "9dd1b680a702dec172d00cfaac05c50d615d700c383fe202b060fdcca6a7203e"
+      }
+    },
+    {
+      "candidate": "post-binding-amendment",
+      "criterion": "positive-exits",
+      "state": "pass",
+      "report": {
+        "path": "reports/post-binding-amendment-positive-exits.json",
+        "sha256": "0b8f1dff836828d67bcb7ab82bd4e5e9174e1759b029039c36a7087f4d34eb47"
+      }
+    },
+    {
+      "candidate": "post-binding-amendment",
+      "criterion": "refusal-causes",
+      "state": "pass",
+      "report": {
+        "path": "reports/post-binding-amendment-refusal-causes.json",
+        "sha256": "228fafc1e7a3113dfb5d111b371944160fca6264b2cf1017d2cab748518830d1"
+      }
+    },
+    {
+      "candidate": "post-binding-amendment",
+      "criterion": "immutable-admission",
+      "state": "pass",
+      "report": {
+        "path": "reports/post-binding-amendment-immutable-admission.json",
+        "sha256": "e60dd6722499e471d64e70b0b5220f839de154ec456779e1fad6f1f8b048b74e"
+      }
+    },
+    {
+      "candidate": "post-binding-amendment",
+      "criterion": "extra-amendments",
+      "state": "pass",
+      "report": {
+        "path": "reports/post-binding-amendment-extra-amendments.json",
+        "sha256": "6ec8e00b74f82c08e7b71c353cdf122be04310ee0c837a84ba36d3d63a3dbc06"
+      }
+    },
+    {
+      "candidate": "post-binding-amendment",
+      "criterion": "extra-runbook-bytes",
+      "state": "pass",
+      "report": {
+        "path": "reports/post-binding-amendment-extra-runbook-bytes.json",
+        "sha256": "4112eb85bc29ae3837001af954ec4a7c7b511c1244cd1100a502d3b3fec3d346"
+      }
+    },
+    {
+      "candidate": "post-binding-amendment",
+      "criterion": "existing-pinned",
+      "state": "pass",
+      "report": {
+        "path": "reports/post-binding-amendment-existing-pinned.json",
+        "sha256": "57287c541d5c7871d66dfd3642034939c7d4b5fddd808ff75b3ac498059b0155"
+      }
+    },
+    {
+      "candidate": "receipt-projection",
+      "criterion": "controller-lifecycle",
+      "state": "pending",
+      "resolver": "python3 .hexaemeron/measure-1967.py receipt-projection controller-lifecycle .hexaemeron/reports/receipt-projection-controller-lifecycle.json",
+      "report": "reports/receipt-projection-controller-lifecycle.json",
+      "blocks": "integration"
+    },
+    {
+      "candidate": "post-binding-amendment",
+      "criterion": "controller-lifecycle",
+      "state": "pending",
+      "resolver": "python3 .hexaemeron/measure-1967.py post-binding-amendment controller-lifecycle .hexaemeron/reports/post-binding-amendment-controller-lifecycle.json",
+      "report": "reports/post-binding-amendment-controller-lifecycle.json",
+      "blocks": "integration"
+    }
+  ],
+  "selection": {
+    "candidate": "receipt-projection",
+    "rule": "unique-frontier",
+    "policy_ref": null
+  }
+}

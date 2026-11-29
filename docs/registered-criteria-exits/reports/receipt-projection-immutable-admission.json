@@ -1,0 +1,9 @@
+{
+  "schema": "protasis-design-report/v1",
+  "candidate": "receipt-projection",
+  "criterion": "immutable-admission",
+  "value": true,
+  "unit": "boolean",
+  "command": "python3 .hexaemeron/measure-1967.py receipt-projection immutable-admission .hexaemeron/reports/receipt-projection-immutable-admission.json",
+  "exit": 0
+}
